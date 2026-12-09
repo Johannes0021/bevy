@@ -87,12 +87,18 @@ impl Clone for VariableCurve {
     }
 }
 
+impl<T: AnimationCurve> From<T> for VariableCurve {
+    fn from(animation_curve: T) -> Self {
+        Self(Box::new(animation_curve))
+    }
+}
+
 impl VariableCurve {
     /// Create a new [`VariableCurve`] from an [animation curve].
     ///
     /// [animation curve]: AnimationCurve
     pub fn new(animation_curve: impl AnimationCurve) -> Self {
-        Self(Box::new(animation_curve))
+        animation_curve.into()
     }
 }
 
@@ -285,29 +291,10 @@ impl AnimationClip {
     pub fn add_curve_to_target(
         &mut self,
         target_id: AnimationTargetId,
-        curve: impl AnimationCurve,
+        curve: impl Into<VariableCurve>,
     ) {
+        let variable_curve: VariableCurve = curve.into();
         // Update the duration of the animation by this curve duration if it's longer
-        let end = curve.domain().end();
-        if end.is_finite() {
-            self.duration = self.duration.max(end);
-        }
-        self.curves
-            .entry(target_id)
-            .or_default()
-            .push(VariableCurve::new(curve));
-    }
-
-    /// Like [`add_curve_to_target`], but adding a [`VariableCurve`] directly.
-    ///
-    /// Under normal circumstances, that method is generally more convenient.
-    ///
-    /// [`add_curve_to_target`]: AnimationClip::add_curve_to_target
-    pub fn add_variable_curve_to_target(
-        &mut self,
-        target_id: AnimationTargetId,
-        variable_curve: VariableCurve,
-    ) {
         let end = variable_curve.0.domain().end();
         if end.is_finite() {
             self.duration = self.duration.max(end);
